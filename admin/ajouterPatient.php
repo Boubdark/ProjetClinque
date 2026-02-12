@@ -31,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Medico - Ajouter Patient</title>
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon.png">
+    <title>BM-CONNECT - Ajouter Patient</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="images/logo.png">
 
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="vendor/bootstrap-select/dist/css/bootstrap-select.min.css">

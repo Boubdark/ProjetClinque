@@ -1,102 +1,150 @@
+<?php
+session_start();
+require_once __DIR__ . '/config/traitement.php';
+
+// Vérification médecin
+if (!isset($_SESSION['infoUser']) || $_SESSION['infoUser']['role'] !== 'medecin') {
+    header('Location: ../index.php');
+    exit;
+}
+
+$id_medecin = $_SESSION['infoUser']['id'];
+$pdo = bdd();
+
+// Date du jour
+$aujourdhui = date('Y-m-d');
+
+// Récupérer toutes les consultations du jour pour ce médecin
+$stmt = $pdo->prepare("
+    SELECT c.id_consultation, c.date_consultation, c.motif, 
+           p.nom AS patient_nom, p.numero_carnet, p.telephone
+    FROM consultations c
+    INNER JOIN patients p ON p.id_patient = c.id_patient
+    INNER JOIN medecins m ON m.id_service = p.id_service
+    WHERE m.id_medecin = ? AND DATE(c.date_consultation) = ?
+    ORDER BY c.date_consultation ASC
+");
+$stmt->execute([$id_medecin, $aujourdhui]);
+$consultations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+?>
+
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Consultations du jour - Clinique</title>
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon.png">
-    <link rel="stylesheet" href="vendor/bootstrap-select/dist/css/bootstrap-select.min.css">
-    <link rel="stylesheet" href="assets/css/style.css">
+<meta charset="utf-8">
+<title>Consultations du jour - Clinique</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
 </head>
-
 <body>
 
-    <div id="main-wrapper">
-        <!-- Header -->
-        <div class="header">
-            <div class="header-content">
-                <nav class="navbar navbar-expand">
-                    <div class="collapse navbar-collapse justify-content-between">
-                        <div class="header-left">
-                            <div class="search_bar dropdown">
-                                <span class="search_icon p-3 c-pointer" data-toggle="dropdown">
-                                    <i class="mdi mdi-magnify"></i>
-                                </span>
-                                <div class="dropdown-menu p-0 m-0">
-                                    <form>
-                                        <input class="form-control" type="search" placeholder="Search" aria-label="Search">
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                        <ul class="navbar-nav header-right">
-                            <li class="nav-item dropdown header-profile">
-                                <a class="nav-link" href="#" role="button" data-toggle="dropdown">
-                                    <img src="images/profile/pic1.jpg" width="20" alt=""/>
-                                </a>
-                                <div class="dropdown-menu dropdown-menu-right">
-                                    <a href="app-profile.html" class="dropdown-item ai-icon">Profile</a>
-                                    <a href="page-login.html" class="dropdown-item ai-icon">Logout</a>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </nav>
-            </div>
-        </div>
+<div id="main-wrapper">
 
-        <?php require_once 'partials/entete.php'; ?>
-        <?php require_once 'partials/sidebar.php'; ?>
+    <!-- Topbar / Header -->
+    <?php include __DIR__ . '/partials/entete.php'; ?>
 
-        <!-- Content body start -->
-        <div class="content-body">
-            <div class="container-fluid">
-                <div class="row page-titles mx-0">
-                    <div class="col-sm-6 p-md-0">
-                        <div class="welcome-text">
-                            <h4>Consultations du jour</h4>
-                        </div>
-                    </div>
-                    <div class="col-sm-6 p-md-0 justify-content-sm-end mt-2 mt-sm-0 d-flex">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="javascript:void(0)">Dashboard</a></li>
-                            <li class="breadcrumb-item active"><a href="javascript:void(0)">Consultations du jour</a></li>
-                        </ol>
-                    </div>
+    <!-- Sidebar -->
+    <?php include __DIR__ . '/partials/sidebar.php'; ?>
+
+    <!-- Content Body -->
+    <div class="content-body">
+        <div class="container-fluid">
+
+            <div class="row page-titles mx-0 mb-4">
+                <div class="col-sm-6">
+                    <h4>Consultations du <?= date('d/m/Y') ?></h4>
                 </div>
-
-                <!-- Tableau des consultations -->
-                <div class="row">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-header bg-primary text-white">
-                                <h4 class="mb-0">Liste des consultations</h4>
-                            </div>
-                           
-                        </div>
-                    </div>
+                <div class="col-sm-6 text-end">
+                    <button class="btn btn-success" onclick="imprimerConsultations()">Imprimer</button>
                 </div>
-                
             </div>
-        </div>
-        <!-- Content body end -->
 
-        <!-- Footer -->
-        <div class="footer">
-            <div class="copyright">
-                <p>Copyright © Designed & Developed by <a href="#" target="_blank">DexignZone</a> 2026</p>
+            <div class="card">
+                <div class="card-header">Liste des consultations</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-bordered table-striped" id="tableConsultations">
+                        <thead>
+                            <tr>
+                                <th>Heure</th>
+                                <th>Patient</th>
+                                <th>Numéro carnet</th>
+                                <th>Téléphone</th>
+                                <th>Motif</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if($consultations): ?>
+                                <?php foreach($consultations as $c): ?>
+                                    <tr>
+                                        <td><?= date('H:i', strtotime($c['date_consultation'])) ?></td>
+                                        <td><?= htmlspecialchars($c['patient_nom']) ?></td>
+                                        <td><?= htmlspecialchars($c['numero_carnet']) ?></td>
+                                        <td><?= htmlspecialchars($c['telephone']) ?></td>
+                                        <td><?= htmlspecialchars($c['motif']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="5" class="text-center">Aucune consultation aujourd'hui.</td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
 
+        </div>
     </div>
-    <!-- Main wrapper end -->
 
-    <!-- Scripts -->
-    <script src="vendor/global/global.min.js"></script>
-    <script src="assets/js/deznav-init.js"></script>
-    <script src="vendor/bootstrap-select/dist/js/bootstrap-select.min.js"></script>
-    <script src="assets/js/custom.min.js"></script>
+    <?php include __DIR__ . '/partials/footer.php'; ?>
+
+</div>
+
+<script src="vendor/global/global.min.js"></script>
+<script src="assets/js/deznav-init.js"></script>
+<script src="assets/js/custom.min.js"></script>
+
+<script>
+function imprimerConsultations() {
+    let tableHTML = document.getElementById('tableConsultations').outerHTML;
+    let medecinNom = "<?= htmlspecialchars($_SESSION['infoUser']['nom']) ?>";
+
+    let printWindow = window.open('', '', 'width=900,height=700');
+    printWindow.document.write(`
+    <html>
+    <head>
+    <title>Consultations du jour</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .logo { height: 80px; }
+        h2 { margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        table, th, td { border: 1px solid #000; }
+        th, td { padding: 8px; text-align: left; }
+        .footer { margin-top: 50px; text-align: right; }
+    </style>
+    </head>
+    <body>
+        <div class="header">
+            <img src="images/logo.png" class="logo"><br>
+            <h2>BM_CONNECT</h2>
+        </div>
+        <div class="section"><strong>Médecin :</strong> ${medecinNom}</div>
+        <div class="section"><strong>Date :</strong> <?= date('d/m/Y') ?></div>
+        ${tableHTML}
+        <div class="footer">Signature du médecin</div>
+    </body>
+    </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+}
+</script>
+
 </body>
 </html>

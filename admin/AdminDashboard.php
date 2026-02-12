@@ -13,8 +13,8 @@ $rendezvous = 10;
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Dashboard Clinique</title>
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon.png">
+    <title>BM_CONNECT - Dashboard Clinique</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="images/logo.png">
     
     <!-- CSS Medico -->
     <link rel="stylesheet" href="vendor/bootstrap-select/dist/css/bootstrap-select.min.css">
@@ -104,22 +104,8 @@ $rendezvous = 10;
                     <div class="card">
                         <div class="card-body text-center">
                             <img src="images/profile/profile.png" width="100" class="img-fluid rounded-circle" alt="">
-                            <h3 class="mt-3 mb-1">Dr. Deangelo Sena</h3>
-                            <p class="text-muted">Médecin senior</p>
-                            <a class="btn btn-outline-primary mt-2" href="#">Suivre</a>
-                        </div>
-                        <div class="card-footer text-center">
-                            <div class="row">
-                                <div class="col-4 border-right">
-                                    <h5 class="mb-0">150</h5><small>Followers</small>
-                                </div>
-                                <div class="col-4 border-right">
-                                    <h5 class="mb-0">140</h5><small>Consultations</small>
-                                </div>
-                                <div class="col-4">
-                                    <h5 class="mb-0">45</h5><small>Évaluations</small>
-                                </div>
-                            </div>
+                            <h3 class="mt-3 mb-1">Administrateur</h3>
+                            <p class="text-muted">admin</p>
                         </div>
                     </div>
                 </div>

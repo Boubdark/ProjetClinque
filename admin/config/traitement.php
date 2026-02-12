@@ -1,60 +1,75 @@
 <?php
+require_once 'bdd.php'; // connexion PDO
 
-    require_once 'bdd.php'; // inclut la connexion PDO
+// -------------------- FONCTIONS MEDECINS --------------------
 
-// Fonction pour ajouter un médecin
+// Ajouter un médecin
 function ajouterMedecin($nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $mot_de_passe) {
     $pdo = bdd();
-    $stmt = $pdo->prepare("INSERT INTO medecins 
-        (nom, telephone, email, id_service, image, date_naissance, genre, mot_de_passe) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-    
-    // Hash du mot de passe pour la sécurité
+
+    // Hasher le mot de passe UNE SEULE FOIS ici
     $password_hache = password_hash($mot_de_passe, PASSWORD_DEFAULT);
 
+    // Insertion dans la table medecins
+    $stmt = $pdo->prepare("
+        INSERT INTO medecins 
+        (nom, telephone, email, id_service, profile, date_naissance, genre, password) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ");
     $stmt->execute([$nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $password_hache]);
+
+    // Ajouter le médecin comme utilisateur
+    $stmt2 = $pdo->prepare("
+        INSERT INTO users 
+        (nom, email, telephone, password, role,id_service) 
+        VALUES (?, ?, ?, ?,?, 'medecin')
+    ");
+    $stmt2->execute([$nom, $email, $telephone, $password_hache]);
 }
 
+// Vérifier si l’email d’un médecin existe déjà
+function EmailExistMedecin($email) {
+    $pdo = bdd();
+    $stmt = $pdo->prepare("SELECT id_medecin FROM medecins WHERE email = ?");
+    $stmt->execute([$email]);
+    return $stmt->rowCount() > 0;
+}
 
-// Fonction pour ajouter un patient
-function ajouterPatient($nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matircule_patient) {
-    // Connexion à la base
+// -------------------- FONCTION CONNEXION --------------------
+function connexion($email, $mot_de_passe) {
     $pdo = bdd();
 
-    // Préparation de la requête
+    // Récupérer l'utilisateur par email
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
+    $stmt->execute([$email]);
+    $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$utilisateur) return false; // email introuvable
+
+    // Vérifier le mot de passe
+    if (password_verify($mot_de_passe, $utilisateur['password'])) {
+        return $utilisateur; // connexion réussie
+    }
+
+    return false; // mot de passe incorrect
+}
+
+// -------------------- FONCTIONS PATIENTS --------------------
+
+// Ajouter un patient
+function ajouterPatient($nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matircule_patient) {
+    $pdo = bdd();
     $stmt = $pdo->prepare("
         INSERT INTO patients 
         (id_patient, nom, date_naissanece, telephone, email, adresse, num_carnet, matircule_patient)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ");
-
-    // Exécution avec les valeurs
-    // id_paiement = NULL par défaut (pas encore défini)
-    $stmt->execute([
-        NULL,
-        $nom,
-        $date_naissanece,
-        $telephone,
-        $email,
-        $adresse,
-        $num_carnet,
-        $matircule_patient
-    ]);
+    $stmt->execute([NULL, $nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matircule_patient]);
 }
 
 // Mettre à jour un patient
-function updatePatient(
-    $id_patient,
-    $nom,
-    $date_naissanece,
-    $telephone,
-    $email,
-    $adresse,
-    $num_carnet,
-    $matricule_patient
-) {
+function updatePatient($id_patient, $nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matricule_patient) {
     $pdo = bdd();
-
     $sql = "UPDATE patients SET
                 nom = ?,
                 date_naissanece = ?,
@@ -64,39 +79,65 @@ function updatePatient(
                 num_carnet = ?,
                 matircule_patient = ?
             WHERE id_patient = ?";
-
     $stmt = $pdo->prepare($sql);
-
-    return $stmt->execute([
-        $nom,
-        $date_naissanece,
-        $telephone,
-        $email,
-        $adresse,
-        $num_carnet,
-        $matricule_patient,
-        $id_patient
-    ]);
+    return $stmt->execute([$nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matricule_patient, $id_patient]);
 }
 
-function supprimerMedecin($id_medecin) {
-    $bdd = bdd();
+// -------------------- FONCTIONS SERVICES --------------------
 
-    // Récupérer l’image pour la supprimer du dossier uploads
-    $stmt = $bdd->prepare("SELECT image FROM medecins WHERE id_medecin = ?");
-    $stmt->execute([$id_medecin]);
-    $medecin = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if ($medecin && !empty($medecin['image'])) {
-        $chemin = __DIR__ . '/../uploads/' . $medecin['image'];
-        if (file_exists($chemin)) {
-            unlink($chemin); // supprimer le fichier image
-        }
-    }
-
-    // Supprimer le médecin
-    $stmt = $bdd->prepare("DELETE FROM medecins WHERE id_medecin = ?");
-    return $stmt->execute([$id_medecin]);
+// Vérifie si le service existe déjà
+function ServiceExist($nom_service) {
+    $pdo = bdd();
+    $stmt = $pdo->prepare("SELECT id_service FROM services WHERE nom_service = ?");
+    $stmt->execute([$nom_service]);
+    return $stmt->rowCount() > 0;
 }
+
+// Ajouter un service
+function ajouterService($nom_service) {
+    $pdo = bdd();
+    $stmt = $pdo->prepare("INSERT INTO services(nom_service) VALUES (?)");
+    return $stmt->execute([$nom_service]);
+}
+
+
+// Ajouter Un  utilisateurs 
+
+function ajoutUser($nom,$email,$telephone,$password,$role) {
+    $pdo=bdd();
+
+    // Hasher le mot de passe UNE SEULE FOIS ici
+    $mot_de_passe = password_hash($password, PASSWORD_DEFAULT);
+
+    $ajout = $pdo->prepare("INSERT INTO users(nom,email,telephone,password,role) VALUES (?,?,?,?,?)");
+    return $ajout->execute([$nom,$email,$telephone,$mot_de_passe,$role]);
+}
+
+function bloquerUser($id, $motif){
+    $pdo = bdd(); // connexion PDO
+
+    $stmt = $pdo->prepare("
+        UPDATE users 
+        SET statut ='inactif', motif_blocage = ?
+        WHERE id = ?
+    ");
+
+    return $stmt->execute([$motif, $id]);
+}
+
+function debloquerUser($id){
+    $pdo = bdd(); // connexion PDO
+
+    $stmt = $pdo->prepare("
+        UPDATE users 
+        SET statut = 'actif', motif_blocage = NULL
+        WHERE id = ?
+    ");
+
+    return $stmt->execute([$id]);
+}
+
+
+
 
 

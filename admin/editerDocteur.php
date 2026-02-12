@@ -69,7 +69,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Modifier Docteur</title>
+    <title>BM_CONNECT - Modifier Docteur</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="images/logo.png">
     <link rel="stylesheet" href="vendor/bootstrap-select/dist/css/bootstrap-select.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -139,8 +140,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Photo actuelle</label><br>
-                                        <?php if($medecin['image'] && file_exists('uploads/'.$medecin['image'])): ?>
-                                            <img src="uploads/<?= $medecin['image'] ?>" alt="Photo" width="80">
+                                        <?php if($medecin['profile'] && file_exists('uploads/'.$medecin['profile'])): ?>
+                                            <img src="uploads/<?= $medecin['profile'] ?>" alt="Photo" width="80">
                                         <?php else: ?>
                                             <img src="assets/images/default-avatar.png" alt="Pas de photo" width="80">
                                         <?php endif; ?>

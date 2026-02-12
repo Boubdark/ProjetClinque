@@ -9,7 +9,8 @@ $patients = bdd()->query("SELECT * FROM patients ORDER BY id_patient DESC")->fet
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Liste des Patients</title>
+    <title>BM_CONNECT- Liste des Patients</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="images/logo.png">
     <link rel="stylesheet" href="vendor/bootstrap-select/dist/css/bootstrap-select.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -44,8 +45,7 @@ $patients = bdd()->query("SELECT * FROM patients ORDER BY id_patient DESC")->fet
                 <div class="col-12">
                     <div class="card">
                         <div class="card-body">
-                            <!-- Bouton Ajouter -->
-                            <a href="ajouterPatient.php" class="btn btn-primary mb-3">Ajouter un Patient</a>
+                           
 
                             <div class="table-responsive">
                                 <table class="table table-bordered table-striped">
@@ -57,7 +57,6 @@ $patients = bdd()->query("SELECT * FROM patients ORDER BY id_patient DESC")->fet
                                             <th>Email</th>
                                             <th>Adresse</th>
                                             <th>Numéro de carnet</th>
-                                            <th>Matricule</th>
                                             <th>Actions</th>
                                         </tr>
                                     </thead>
@@ -66,15 +65,13 @@ $patients = bdd()->query("SELECT * FROM patients ORDER BY id_patient DESC")->fet
                                             <?php foreach($patients as $patient): ?>
                                                 <tr>
                                                     <td><?= htmlspecialchars($patient['nom']) ?></td>
-                                                    <td><?= htmlspecialchars($patient['date_naissanece']) ?></td>
+                                                    <td><?= htmlspecialchars($patient['date_naissance']) ?></td>
                                                     <td><?= htmlspecialchars($patient['telephone']) ?></td>
                                                     <td><?= htmlspecialchars($patient['email']) ?></td>
                                                     <td><?= htmlspecialchars($patient['adresse']) ?></td>
-                                                    <td><?= htmlspecialchars($patient['num_carnet']) ?></td>
-                                                    <td><?= htmlspecialchars($patient['matircule_patient']) ?></td>
+                                                    <td><?= htmlspecialchars($patient['numero_carnet']) ?></td>
                                                     <td>
                                                         <a href="editerPatient.php?id=<?= $patient['id_patient'] ?>" class="btn btn-warning btn-sm">Éditer</a>
-                                                        <a href="deletePatient.php?id=<?= $patient['id_patient'] ?>" class="btn btn-danger btn-sm" onclick="return confirm('Voulez-vous vraiment supprimer ce patient ?')">Supprimer</a>
                                                     </td>
                                                 </tr>
                                             <?php endforeach; ?>
