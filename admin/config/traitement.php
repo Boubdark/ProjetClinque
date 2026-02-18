@@ -1,143 +1,151 @@
 <?php
 require_once 'bdd.php'; // connexion PDO
 
-// -------------------- FONCTIONS MEDECINS --------------------
+// ================== FONCTIONS MEDECINS ==================
 
-// Ajouter un médecin
-function ajouterMedecin($nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $mot_de_passe) {
+function ajouterMedecin($nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $mot_de_passe)
+{
     $pdo = bdd();
 
-    // Hasher le mot de passe UNE SEULE FOIS ici
-    $password_hache = password_hash($mot_de_passe, PASSWORD_DEFAULT);
+    try {
+        $pdo->beginTransaction();
 
-    // Insertion dans la table medecins
-    $stmt = $pdo->prepare("
-        INSERT INTO medecins 
-        (nom, telephone, email, id_service, profile, date_naissance, genre, password) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ");
-    $stmt->execute([$nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $password_hache]);
+        // 🔐 Hash du mot de passe (une seule fois)
+        $password_hache = password_hash($mot_de_passe, PASSWORD_DEFAULT);
 
-    // Ajouter le médecin comme utilisateur
-    $stmt2 = $pdo->prepare("
-        INSERT INTO users 
-        (nom, email, telephone, password, role,id_service) 
-        VALUES (?, ?, ?, ?,?, 'medecin')
-    ");
-    $stmt2->execute([$nom, $email, $telephone, $password_hache]);
+        // 1️⃣ Insertion dans users
+        $stmtUser = $pdo->prepare("
+            INSERT INTO users (nom, email, telephone, password, role, id_service)
+            VALUES (?, ?, ?, ?, 'medecin', ?)
+        ");
+        $stmtUser->execute([$nom, $email, $telephone, $password_hache, $service_id]);
+
+        // Récupérer l'ID user créé
+        $id_user = $pdo->lastInsertId();
+
+        // 2️⃣ Insertion dans medecins
+        $stmtMed = $pdo->prepare("
+            INSERT INTO medecins 
+            (nom, telephone, email, id_service, profile, date_naissance, genre, password, id_user)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmtMed->execute([$nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $password_hache, $id_user]);
+
+        $pdo->commit();
+
+        return true;
+
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        die("Erreur lors de l'ajout du médecin : " . $e->getMessage());
+    }
 }
 
-// Vérifier si l’email d’un médecin existe déjà
-function EmailExistMedecin($email) {
+// Vérifier si l’email existe déjà
+function EmailExistMedecin($email)
+{
     $pdo = bdd();
     $stmt = $pdo->prepare("SELECT id_medecin FROM medecins WHERE email = ?");
     $stmt->execute([$email]);
     return $stmt->rowCount() > 0;
 }
 
-// -------------------- FONCTION CONNEXION --------------------
-function connexion($email, $mot_de_passe) {
-    $pdo = bdd();
+// ================== FONCTION CONNEXION ==================
 
-    // Récupérer l'utilisateur par email
+function connexion($email, $mot_de_passe)
+{
+    $pdo = bdd();
     $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
     $stmt->execute([$email]);
     $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$utilisateur) return false; // email introuvable
+    if (!$utilisateur) return false;
 
-    // Vérifier le mot de passe
     if (password_verify($mot_de_passe, $utilisateur['password'])) {
-        return $utilisateur; // connexion réussie
+        return $utilisateur;
     }
 
-    return false; // mot de passe incorrect
+    return false;
 }
 
-// -------------------- FONCTIONS PATIENTS --------------------
+// ================== FONCTIONS PATIENTS ==================
 
-// Ajouter un patient
-function ajouterPatient($nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matircule_patient) {
+function ajouterPatient($nom, $date_naissance, $telephone, $email, $adresse, $num_carnet, $matricule_patient)
+{
     $pdo = bdd();
     $stmt = $pdo->prepare("
         INSERT INTO patients 
-        (id_patient, nom, date_naissanece, telephone, email, adresse, num_carnet, matircule_patient)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (nom, date_naissance, telephone, email, adresse, num_carnet, matricule_patient)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     ");
-    $stmt->execute([NULL, $nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matircule_patient]);
+    return $stmt->execute([$nom, $date_naissance, $telephone, $email, $adresse, $num_carnet, $matricule_patient]);
 }
 
-// Mettre à jour un patient
-function updatePatient($id_patient, $nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matricule_patient) {
+function updatePatient($id_patient, $nom, $date_naissance, $telephone, $email, $adresse, $num_carnet, $matricule_patient)
+{
     $pdo = bdd();
-    $sql = "UPDATE patients SET
-                nom = ?,
-                date_naissanece = ?,
-                telephone = ?,
-                email = ?,
-                adresse = ?,
-                num_carnet = ?,
-                matircule_patient = ?
-            WHERE id_patient = ?";
-    $stmt = $pdo->prepare($sql);
-    return $stmt->execute([$nom, $date_naissanece, $telephone, $email, $adresse, $num_carnet, $matricule_patient, $id_patient]);
+    $stmt = $pdo->prepare("
+        UPDATE patients SET
+            nom = ?,
+            date_naissance = ?,
+            telephone = ?,
+            email = ?,
+            adresse = ?,
+            num_carnet = ?,
+            matricule_patient = ?
+        WHERE id_patient = ?
+    ");
+    return $stmt->execute([$nom, $date_naissance, $telephone, $email, $adresse, $num_carnet, $matricule_patient, $id_patient]);
 }
 
-// -------------------- FONCTIONS SERVICES --------------------
+// ================== FONCTIONS SERVICES ==================
 
-// Vérifie si le service existe déjà
-function ServiceExist($nom_service) {
+function ServiceExist($nom_service)
+{
     $pdo = bdd();
     $stmt = $pdo->prepare("SELECT id_service FROM services WHERE nom_service = ?");
     $stmt->execute([$nom_service]);
     return $stmt->rowCount() > 0;
 }
 
-// Ajouter un service
-function ajouterService($nom_service) {
+function ajouterService($nom_service,$montant)
+{
     $pdo = bdd();
-    $stmt = $pdo->prepare("INSERT INTO services(nom_service) VALUES (?)");
-    return $stmt->execute([$nom_service]);
+    $stmt = $pdo->prepare("INSERT INTO services (nom_service,montant) VALUES (?,?)");
+    return $stmt->execute([$nom_service,$montant]);
 }
 
+// ================== FONCTIONS UTILISATEURS ==================
 
-// Ajouter Un  utilisateurs 
-
-function ajoutUser($nom,$email,$telephone,$password,$role) {
-    $pdo=bdd();
-
-    // Hasher le mot de passe UNE SEULE FOIS ici
-    $mot_de_passe = password_hash($password, PASSWORD_DEFAULT);
-
-    $ajout = $pdo->prepare("INSERT INTO users(nom,email,telephone,password,role) VALUES (?,?,?,?,?)");
-    return $ajout->execute([$nom,$email,$telephone,$mot_de_passe,$role]);
+function ajoutUser($nom, $email, $telephone, $password, $role)
+{
+    $pdo = bdd();
+    $stmt = $pdo->prepare("
+        INSERT INTO users (nom, email, telephone, password, role)
+        VALUES (?, ?, ?, ?, ?)
+    ");
+    return $stmt->execute([$nom, $email, $telephone, $password, $role]);
 }
 
-function bloquerUser($id, $motif){
-    $pdo = bdd(); // connexion PDO
-
+function bloquerUser($id, $motif)
+{
+    $pdo = bdd();
     $stmt = $pdo->prepare("
         UPDATE users 
-        SET statut ='inactif', motif_blocage = ?
+        SET statut = 'inactif', motif_blocage = ?
         WHERE id = ?
     ");
-
     return $stmt->execute([$motif, $id]);
 }
 
-function debloquerUser($id){
-    $pdo = bdd(); // connexion PDO
-
+function debloquerUser($id)
+{
+    $pdo = bdd();
     $stmt = $pdo->prepare("
         UPDATE users 
         SET statut = 'actif', motif_blocage = NULL
         WHERE id = ?
     ");
-
     return $stmt->execute([$id]);
 }
-
-
-
-
-
+?>

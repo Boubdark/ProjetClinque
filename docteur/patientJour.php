@@ -99,9 +99,7 @@ $patients_du_jour = getPatientsDuJour($id_medecin);
                                     <thead>
                                         <tr>
                                             <th>Nom</th>
-                                            <th>Prénom</th>
                                             <th>Date de naissance</th>
-                                            <th>Heure consultation</th>
                                             <th>Téléphone</th>
                                             <th>Email</th>
                                             <th>Adresse</th>
@@ -112,9 +110,7 @@ $patients_du_jour = getPatientsDuJour($id_medecin);
                                             <?php foreach($patients_du_jour as $p): ?>
                                                 <tr>
                                                     <td><?= htmlspecialchars($p['nom']) ?></td>
-                                                    <td><?= htmlspecialchars($p['prenom']) ?></td>
                                                     <td><?= htmlspecialchars($p['date_naissance']) ?></td>
-                                                    <td><?= date('H:i', strtotime($p['date_consultation'])) ?></td>
                                                     <td><?= htmlspecialchars($p['telephone']) ?></td>
                                                     <td><?= htmlspecialchars($p['email']) ?></td>
                                                     <td><?= htmlspecialchars($p['adresse']) ?></td>

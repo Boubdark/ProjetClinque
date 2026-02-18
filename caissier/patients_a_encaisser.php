@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'config/traitement.php';
+require_once __DIR__ . '/../vendor/fpdf186/fpdf.php'; // FPDF pour le PDF
 
 // Limiter l'accès aux caissiers
 if (!isset($_SESSION['infoUser']) || $_SESSION['infoUser']['role'] !== 'caissier') {
@@ -10,8 +11,10 @@ if (!isset($_SESSION['infoUser']) || $_SESSION['infoUser']['role'] !== 'caissier
 
 $pdo = bdd();
 
-// Traitement du paiement via AJAX
+// ===== TRAITEMENT AJAX DU PAIEMENT =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id_consultation'])) {
+    header('Content-Type: application/json');
+
     $id_consultation = intval($_POST['id_consultation']);
     $montant = floatval($_POST['montant']);
     $mode_paiement = $_POST['mode_paiement'] ?? '';
@@ -20,25 +23,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id_consultation'])) {
         try {
             ajouterPaiementConsultation($id_consultation, $montant, $mode_paiement);
 
-            // Marquer la consultation comme payée
             $stmt = $pdo->prepare("UPDATE consultations SET statut_paiement = 1 WHERE id_consultation = ?");
             $stmt->execute([$id_consultation]);
 
-            echo "Paiement enregistré avec succès";
-            exit;
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Paiement enregistré avec succès.',
+                'id_consultation' => $id_consultation
+            ]);
         } catch (Exception $e) {
-            echo "Erreur : " . $e->getMessage();
-            exit;
+            echo json_encode([
+                'status' => 'error',
+                'message' => $e->getMessage()
+            ]);
         }
     } else {
-        echo "Veuillez renseigner le montant et le mode de paiement";
-        exit;
+        echo json_encode([
+            'status' => 'error',
+            'message' => 'Veuillez renseigner le montant et le mode de paiement.'
+        ]);
     }
+    exit;
 }
 
-// Récupérer les consultations non payées
+// ===== RÉCUPÉRER LES PATIENTS NON PAYÉS =====
 $stmt = $pdo->prepare("
-    SELECT c.id_consultation, p.nom,  p.numero_carnet, p.telephone, s.nom_service, c.date_consultation, c.montant
+    SELECT c.id_consultation, p.nom, p.numero_carnet, p.telephone, s.nom_service, c.date_consultation, c.montant
     FROM consultations c
     INNER JOIN patients p ON p.id_patient = c.id_patient
     LEFT JOIN services s ON s.id_service = c.id_service
@@ -67,11 +77,8 @@ $patients = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <!-- Entête -->
     <?php require_once 'partials/entete.php'; ?>
-
-    <!-- Sidebar -->
     <?php require_once 'partials/sidebar.php'; ?>
 
-    <!-- Contenu principal -->
     <div class="content-body">
         <div class="container-fluid">
 
@@ -96,21 +103,20 @@ $patients = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <th>Téléphone</th>
                                     <th>Service</th>
                                     <th>Date Consultation</th>
-                                    <th>Montant (€)</th>
+                                    <th>Montant (GNF)</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($patients as $p): ?>
-                                    <tr>
+                                    <tr id="row-<?= $p['id_consultation'] ?>">
                                         <td><?= htmlspecialchars($p['nom']) ?></td>
                                         <td><?= htmlspecialchars($p['numero_carnet']) ?></td>
                                         <td><?= htmlspecialchars($p['telephone']) ?></td>
                                         <td><?= htmlspecialchars($p['nom_service'] ?? '—') ?></td>
                                         <td><?= date('d/m/Y H:i', strtotime($p['date_consultation'])) ?></td>
                                         <td>
-                                            <form method="post" class="d-flex gap-1 form-encaissement" data-consultation="<?= $p['id_consultation'] ?>">
-                                                <input type="hidden" name="id_consultation" value="<?= $p['id_consultation'] ?>">
+                                            <form class="form-encaissement d-flex gap-1" data-id="<?= $p['id_consultation'] ?>">
                                                 <input type="number" name="montant" class="form-control form-control-sm" 
                                                        value="<?= htmlspecialchars($p['montant']) ?>" step="0.01" required>
                                                 <select name="mode_paiement" class="form-select form-select-sm" required>
@@ -141,30 +147,27 @@ $patients = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <script src="assets/js/custom.min.js"></script>
 
 <script>
-// AJAX encaissement + ouverture du reçu
+// AJAX pour encaissement et génération PDF
 document.querySelectorAll('.form-encaissement').forEach(form => {
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', function(e){
         e.preventDefault();
-
+        const id = form.dataset.id;
         const formData = new FormData(form);
-        const idConsultation = form.dataset.consultation;
+        formData.append('id_consultation', id);
 
-        fetch('patients_a_encaisser.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.text())
+        fetch('patients_a_encaisser.php', { method: 'POST', body: formData })
+        .then(res => res.json())
         .then(data => {
-            if(data.includes("Paiement enregistré avec succès")) {
-                // Ouvrir le reçu dans un nouvel onglet
-                window.open(`recu_paiement.php?id_consultation=${idConsultation}`, '_blank');
-                // Rafraîchir la page pour retirer le patient encaisser
-                location.reload();
+            if(data.status === 'success'){
+                alert(data.message);
+                // Ouvre le PDF du reçu
+                window.open('reçu_paiement.php?id_consultation=' + id, '_blank');
+                // Supprime la ligne du tableau
+                document.getElementById('row-' + id).remove();
             } else {
-                alert("Erreur lors de l'encaissement : " + data);
+                alert(data.message);
             }
-        })
-        .catch(err => alert("Erreur réseau : " + err));
+        }).catch(err => console.error(err));
     });
 });
 </script>

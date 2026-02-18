@@ -7,7 +7,7 @@
 
             <!-- Dashboard -->
             <li>
-                <a class="ai-icon" href="accueilDashboard.php" aria-expanded="false">
+                <a class="ai-icon" href="index.php" aria-expanded="false">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                         <polyline points="9 22 9 12 15 12 15 22"/>
@@ -30,7 +30,6 @@
                 <ul aria-expanded="false">
                     <li><a href="ajoutPatient.php">Ajouter un patient</a></li>
                     <li><a href="listePatient.php">Liste des patients</a></li>
-                    <li><a href="patientService.php">Patients par service</a></li>
                     <li><a href="rechercherPatient.php">Rechercher un patient</a></li>
                 </ul>
             </li>
@@ -47,8 +46,7 @@
                     <span class="nav-text">Rendez-vous</span>
                 </a>
                 <ul aria-expanded="false">
-                    <li><a href="planifierRdv.php">Planifier un rendez-vous</a></li>
-                    <li><a href="listeRdv.php">Liste des rendez-vous</a></li>
+                    <li><a href="appointement.php">Liste des rendez-vous</a></li>
                 </ul>
             </li>
 

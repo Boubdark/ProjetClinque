@@ -1,6 +1,4 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 session_start();
 require_once 'config/traitement.php';
@@ -16,14 +14,17 @@ $success = "";
 
 // Traitement du formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nom_service = trim($_POST['nom_service'] ?? '');
+  $nom_service = trim($_POST['nom_service'] ?? '');
+  $montant = trim($_POST['montant'] ?? '');
 
-    if (empty($nom_service)) {
-        $error = "Le nom du service est obligatoire.";
+
+
+    if (empty($nom_service) || empty($montant)) {
+        $error = "tous les champs sont obligatoire.";
     } elseif (ServiceExist($nom_service)) {
         $error = "Ce service existe déjà.";
     } else {
-        if (ajouterService($nom_service)) {
+        if (ajouterService($nom_service,$montant)) {
             $success = "Service ajouté avec succès !";
         } else {
             $error = "Erreur lors de l'ajout du service. Veuillez réessayer.";
@@ -84,6 +85,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <div class="form-group">
                                     <label>Nom du service</label>
                                     <input type="text" name="nom_service" class="form-control" >
+                                </div>
+                                <div class="form-group">
+                                    <label>Montant du service</label>
+                                    <input type="text" name="montant" class="form-control" >
                                 </div>
                                 <div class="mt-3">
                                     <button type="submit" class="btn btn-primary">Ajouter</button>

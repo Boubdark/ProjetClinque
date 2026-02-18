@@ -1,2 +1,2 @@
 <?php
-echo password_hash("0000", PASSWORD_DEFAULT);
+echo password_hash("caisse", PASSWORD_DEFAULT);

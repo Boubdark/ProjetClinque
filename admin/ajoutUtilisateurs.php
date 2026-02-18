@@ -7,18 +7,45 @@ $success = "";
 // Traitement du formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $nom = $_POST['nom'] ?? '';
-    $telephone = $_POST['telephone'] ?? '';
-    $email = $_POST['email'] ?? '';
-    $password = $_POST['password'] ?? '';
-    $role = $_POST['role'] ?? '';
+    // Récupération et trim
+    $nom = trim($_POST['nom'] ?? '');
+    $telephone = trim($_POST['telephone'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+    $role = trim($_POST['role'] ?? '');
 
-    if (empty($nom) ||  empty($telephone) || empty($email)  || empty($password) || empty($role) )  {
+    // ----------------- DEBUG -----------------
+    error_log("DEBUG nom: [$nom]");
+    error_log("DEBUG telephone: [$telephone]");
+    error_log("DEBUG email: [$email]");
+    error_log("DEBUG password: [$password]");
+    error_log("DEBUG role: [$role]");
+
+    // Vérification champs obligatoires
+    if (empty($nom) ||  empty($telephone) || empty($email)  || empty($password) || empty($role))  {
         $error = "Tous les champs sont obligatoires";
+
+        // Affichage debug côté page
+        $error .= "<br>DEBUG:" .
+            "<br>Nom: '$nom'" .
+            "<br>Téléphone: '$telephone'" .
+            "<br>Email: '$email'" .
+            "<br>Password: '$password'" .
+            "<br>Role: '$role'";
     } else {
-        // Appel à la fonction ajouterPatient (à créer dans traitement.php)
-        ajoutUser($nom,$email,$telephone,$password,$role);
-        $success = "Patient ajouté avec succès !";
+        // 🔐 Hash du mot de passe avant l'insertion
+        $password_hache = password_hash($password, PASSWORD_DEFAULT);
+
+        // Appel à la fonction ajoutUser
+        $res = ajoutUser($nom, $email, $telephone, $password_hache, $role);
+
+        if ($res) {
+            $success = "Utilisateur ajouté avec succès !";
+            // Reset des champs
+            $_POST = [];
+        } else {
+            $error = "Erreur lors de l'ajout de l'utilisateur.";
+        }
     }
 }
 ?>
@@ -27,12 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>BM-CONNECT - Ajouter Patient</title>
+    <title>BM-CONNECT - Ajouter Utilisateur</title>
     <link rel="icon" type="image/png" sizes="16x16" href="images/logo.png">
-
-    <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="vendor/bootstrap-select/dist/css/bootstrap-select.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -80,34 +103,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Nom</label>
-                                        <input type="text" class="form-control" name="nom">
+                                        <input type="text" class="form-control" name="nom" value="<?= htmlspecialchars($_POST['nom'] ?? '') ?>">
                                     </div>
 
-                                    
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Téléphone</label>
-                                        <input type="text" class="form-control" name="telephone">
+                                        <input type="text" class="form-control" name="telephone" value="<?= htmlspecialchars($_POST['telephone'] ?? '') ?>">
                                     </div>
 
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Email</label>
-                                        <input type="email" class="form-control" name="email">
+                                        <input type="email" class="form-control" name="email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
                                     </div>
-
-                                    
 
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Password</label>
                                         <input type="password" class="form-control" name="password">
                                     </div>
+
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Role</label>
-                                        <select class="form-control" name="genre" >
+                                        <select class="form-control" name="role">
                                             <option value="">-- Sélectionnez --</option>
-                                            <option value="admin">Admin</option>
-                                            <option value="medecin">Medecin</option>
-                                            <option value="acceuil">accueil</option>
-                                            <option value="caissier">caissier</option>
+                                            <option value="admin" <?= (($_POST['role'] ?? '')=='admin')?'selected':'' ?>>Admin</option>
+                                            <option value="medecin" <?= (($_POST['role'] ?? '')=='medecin')?'selected':'' ?>>Medecin</option>
+                                            <option value="acceuil" <?= (($_POST['role'] ?? '')=='acceuil')?'selected':'' ?>>Accueil</option>
+                                            <option value="caissier" <?= (($_POST['role'] ?? '')=='caissier')?'selected':'' ?>>Caissier</option>
                                         </select> 
                                     </div>
                                 </div>
@@ -116,6 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <button type="submit" class="btn btn-primary">Enregistrer</button>
                                     <a href="patients.php" class="btn btn-secondary">Retour</a>
                                 </div>
+
                             </form>
                         </div>
                     </div>

@@ -1,134 +1,86 @@
 <?php
+ob_start(); // tampon de sortie
 session_start();
 require_once 'config/traitement.php';
+require_once '../vendor/fpdf186/fpdf.php';
 
-// Vérifier que l'utilisateur est connecté et caissier
 if (!isset($_SESSION['infoUser']) || $_SESSION['infoUser']['role'] !== 'caissier') {
-    header('Location: ../index.php');
-    exit;
+    die('Accès refusé');
 }
 
-// Vérifier la présence de l'ID de consultation
-if (!isset($_GET['id_consultation'])) {
-    die("ID de consultation manquant !");
-}
+if (!isset($_GET['id_consultation'])) die('ID consultation manquant');
 
 $id_consultation = intval($_GET['id_consultation']);
 
-// Récupérer la consultation avec les infos patient
+// Récupérer consultation + infos patient
 $consultation = getConsultationWithPatient($id_consultation);
+if (!$consultation) die('Consultation introuvable');
 
-if (!$consultation) {
-    die("Consultation introuvable !");
-}
-
-// Récupérer le dernier paiement associé à cette consultation (basé sur id_patient et montant)
+// Récupérer dernier paiement
 $pdo = bdd();
-$stmt = $pdo->prepare("
-    SELECT * FROM paiements 
-    WHERE id_patient = ? 
-    ORDER BY date_paiement DESC 
-    LIMIT 1
-");
+$stmt = $pdo->prepare("SELECT * FROM paiements WHERE id_patient = ? ORDER BY date_paiement DESC LIMIT 1");
 $stmt->execute([$consultation['id_patient']]);
-$dernierPaiement = $stmt->fetch(PDO::FETCH_ASSOC);
+$paiement = $stmt->fetch(PDO::FETCH_ASSOC);
+if (!$paiement) die('Paiement introuvable');
 
-if (!$dernierPaiement) {
-    die("Paiement introuvable !");
+$datePaiement = date('d/m/Y H:i', strtotime($paiement['date_paiement']));
+
+// Création du PDF
+$pdf = new FPDF('P','mm','A5');
+$pdf->AddPage();
+
+// Logo
+$logoPath = '/images/logo.png';
+if(file_exists($logoPath)) {
+    $pdf->Image($logoPath, 10, 6, 30);
 }
 
-// Formatage de la date
-$datePaiement = date('d/m/Y H:i', strtotime($dernierPaiement['date_paiement']));
-?>
+$pdf->SetFont('Arial','B',16);
+$pdf->Cell(0,10, utf8_decode('Reçu de Paiement'),0,1,'C');
+$pdf->Ln(5);
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<title>Reçu de Paiement</title>
-<style>
-body {
-    font-family: Arial, sans-serif;
-    max-width: 400px;
-    margin: 20px auto;
-    border: 1px solid #ccc;
-    padding: 15px;
-}
-.header {
-    text-align: center;
-    margin-bottom: 20px;
-}
-.header img {
-    max-width: 100px;
-    margin-bottom: 10px;
-}
-h2 {
-    margin: 0;
-    font-size: 1.2rem;
-}
-.table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-}
-.table th, .table td {
-    text-align: left;
-    padding: 5px;
-    border-bottom: 1px dashed #ccc;
-}
-.footer {
-    text-align: center;
-    margin-top: 20px;
-    font-size: 0.9rem;
-}
-.btn-print {
-    margin-top: 10px;
-    display: block;
-    width: 100%;
-    padding: 8px;
-    background: #007bff;
-    color: #fff;
-    border: none;
-    cursor: pointer;
-}
-</style>
-</head>
-<body>
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, utf8_decode('BM_CONNECT'),0,1,'C');
+$pdf->Ln(5);
 
-<div class="header">
-    <img src="assets/images/logo.png" alt="Logo Clinique">
-    <h2>Clinique Exemple</h2>
-    <p>Reçu de Paiement</p>
-</div>
+// Infos patient
+$pdf->SetFont('Arial','B',12);
+$pdf->Cell(50,6, utf8_decode('Patient :'),0,0);
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, utf8_decode($consultation['nom_patient']),0,1);
 
-<table class="table">
-    <tr>
-        <th>Patient :</th>
-        <td><?= htmlspecialchars($consultation['nom_patient']) ?></td>
-    </tr>
-    <tr>
-        <th>Numéro Carnet :</th>
-        <td><?= htmlspecialchars($consultation['numero_carnet']) ?></td>
-    </tr>
-    <tr>
-        <th>Montant :</th>
-        <td><?= number_format($dernierPaiement['montant'], 2, ',', ' ') ?> €</td>
-    </tr>
-    <tr>
-        <th>Mode de paiement :</th>
-        <td><?= htmlspecialchars($dernierPaiement['mode_paiement']) ?></td>
-    </tr>
-    <tr>
-        <th>Date :</th>
-        <td><?= $datePaiement ?></td>
-    </tr>
-</table>
+$pdf->SetFont('Arial','B',12);
+$pdf->Cell(50,6, utf8_decode('Numéro Carnet :'),0,0);
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, utf8_decode($consultation['numero_carnet'] ?? '—'),0,1);
 
-<div class="footer">
-    <p>Merci pour votre paiement !</p>
-</div>
+$pdf->SetFont('Arial','B',12);
+$pdf->Cell(50,6, utf8_decode('Service :'),0,0);
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, utf8_decode($consultation['nom_service'] ?? '—'),0,1);
+$pdf->Ln(5);
 
-<button class="btn-print" onclick="window.print()">Imprimer le reçu</button>
+// Infos paiement
+$pdf->SetFont('Arial','B',12);
+$pdf->Cell(50,6, utf8_decode('Montant :'),0,0);
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, number_format($paiement['montant'],2,',',' ').' GNF',0,1);
 
-</body>
-</html>
+$pdf->SetFont('Arial','B',12);
+$pdf->Cell(50,6, utf8_decode('Mode de paiement :'),0,0);
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, utf8_decode($paiement['mode_paiement']),0,1);
+
+$pdf->SetFont('Arial','B',12);
+$pdf->Cell(50,6, utf8_decode('Date :'),0,0);
+$pdf->SetFont('Arial','',12);
+$pdf->Cell(0,6, $datePaiement,0,1);
+$pdf->Ln(10);
+
+// Footer
+$pdf->SetFont('Arial','I',10);
+$pdf->Cell(0,6, utf8_decode('Signature du Caissier'),0,1,'R');
+
+// PDF dans le navigateur
+$pdf->Output('I','recu_paiement_'.$id_consultation.'.pdf');
+exit;

@@ -2,19 +2,18 @@
 session_start();
 require_once 'config/traitement.php';
 
-// Limiter l'accès aux admins
+// Vérification admin
 if (!isset($_SESSION['infoUser']) || $_SESSION['infoUser']['role'] !== 'admin') {
     header('Location: ../index.php');
     exit;
 }
 
-// Récupération des services
-$services = bdd()->query("SELECT id_service, nom_service FROM services");   
+// Récupération services
+$services = bdd()->query("SELECT id_service, nom_service FROM services");
 
 $error = "";
 $success = "";
 
-// Traitement formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $nom = trim($_POST['nom'] ?? '');
@@ -22,26 +21,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $service_id = $_POST['service_id'] ?? '';
     $date_naissance = $_POST['date_naissance'] ?? '';
-    $genre = $_POST['genre'] ?? '';
+    $genre = $_POST['genre'] ?? ''; 
     $mot_de_passe = trim($_POST['mot_de_passe'] ?? '');
 
-    if (empty($nom) || empty($telephone) || empty($email) || empty($service_id) || empty($date_naissance) || empty($genre) || empty($mot_de_passe)) {
+    if (
+        empty($nom) ||
+        empty($telephone) ||
+        empty($email) ||
+        empty($service_id) ||
+        empty($date_naissance) ||
+        empty($genre) || 
+        empty($mot_de_passe)
+    ) {
         $error = "Tous les champs sont obligatoires";
-    } elseif (EmailExistMedecin($email)) {
+    }
+    elseif (EmailExistMedecin($email)) {
         $error = "Cet email existe déjà";
-    } else {
-        // Image
+    }
+    else {
+
+        //  Upload image
+        $img = null;
         if (isset($_FILES['profile']) && $_FILES['profile']['error'] === 0) {
-            $img = time() . '_' . basename($_FILES['profile']['name']);
+
+            $extension = pathinfo($_FILES['profile']['name'], PATHINFO_EXTENSION);
+            $img = time() . '_' . uniqid() . '.' . $extension;
+
             $upload_dir = 'uploads/';
-            if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
+
             move_uploaded_file($_FILES['profile']['tmp_name'], $upload_dir . $img);
-        } else {
-            $img = null;
         }
 
-        // On envoie le mot de passe en clair à ajouterMedecin()
-        ajouterMedecin($nom, $telephone, $email, $service_id, $img, $date_naissance, $genre, $mot_de_passe);
+        // ✅ Insertion
+        ajouterMedecin(
+            $nom,
+            $telephone,
+            $email,
+            $service_id,
+            $img,
+            $date_naissance,
+            $genre,
+            $mot_de_passe
+        );
+
         $success = "Docteur ajouté avec succès !";
     }
 }

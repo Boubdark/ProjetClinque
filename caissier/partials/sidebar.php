@@ -10,7 +10,7 @@
 
             <!-- DASHBOARD -->
             <li>
-                <a href="dashboard_caissier.php" aria-expanded="false">
+                <a href="index.php" aria-expanded="false">
                     <i class="flaticon-025-dashboard"></i>
                     <span class="nav-text">Dashboard</span>
                 </a>
@@ -33,7 +33,7 @@
 
             <!-- HISTORIQUE -->
             <li>
-                <a href="historique_paiements.php" aria-expanded="false">
+                <a href="historique.php" aria-expanded="false">
                     <i class="flaticon-044-file"></i>
                     <span class="nav-text">Historique paiements</span>
                 </a>
@@ -41,19 +41,13 @@
 
             <!-- RECUS -->
             <li>
-                <a href="recus.php" aria-expanded="false">
+                <a href="reçu_paiement.php" aria-expanded="false">
                     <i class="flaticon-043-receipt"></i>
                     <span class="nav-text">Reçus</span>
                 </a>
             </li>
 
-            <!-- DECONNEXION -->
-            <li>
-                <a href="../logout.php" aria-expanded="false">
-                    <i class="flaticon-071-power"></i>
-                    <span class="nav-text">Déconnexion</span>
-                </a>
-            </li>
+           
 
         </ul>
 
